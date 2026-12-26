@@ -65,7 +65,7 @@ internal data class MediaItemMetadataImpl(private val watchNextResult: WatchNext
     }
     var isSubscribedOverrideItem: Boolean? = null
     private val isSubscribedItem by lazy {
-        videoOwner?.isSubscribed() ?: channelOwner?.isSubscribed() ?: false
+        buttonStateItem?.isSubscribeToggled() ?: videoOwner?.isSubscribed() ?: channelOwner?.isSubscribed() ?: false
     }
     private val paramsItem by lazy {
         videoOwner?.getParams() ?: channelOwner?.getParams()
