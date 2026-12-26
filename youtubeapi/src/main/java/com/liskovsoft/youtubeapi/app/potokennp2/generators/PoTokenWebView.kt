@@ -175,7 +175,15 @@ internal class PoTokenWebView private constructor(
         ) ?: return
 
         Log.d(TAG, "GenerateIT response: $responseBody")
-        val (integrityToken, expirationTimeInSeconds) = parseIntegrityTokenData(responseBody)
+        // Fail now: an exception thrown to the JavaScript bridge only shows as the 20 s init timeout
+        val (integrityToken, expirationTimeInSeconds) = try {
+            parseIntegrityTokenData(responseBody)
+        } catch (e: Exception) {
+            // Already closed when the request itself failed
+            if (initError == null)
+                onInitializationErrorCloseAndCancel(PoTokenException("$TAG: ${e.message}"))
+            return
+        }
 
         // MOD: backport Instant.now().plusSeconds
         // leave 10 minutes of margin just to be sure
