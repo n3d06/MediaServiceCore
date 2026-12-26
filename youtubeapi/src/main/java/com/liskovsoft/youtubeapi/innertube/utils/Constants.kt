@@ -48,7 +48,7 @@ internal object CLIENTS {
 
     val WEB = CLIENT(
         NAME = "WEB",
-        VERSION = "2.20260708.00.00",
+        VERSION = "2.20260907.06.00",
         API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
         API_VERSION = "v1",
         STATIC_VISITOR_ID = "6zpwvWUNAco",
@@ -57,7 +57,7 @@ internal object CLIENTS {
 
     val MWEB = CLIENT(
         NAME = "MWEB",
-        VERSION = "2.20260708.05.00",
+        VERSION = "2.20260907.05.00",
         API_VERSION = "v1"
     )
 
@@ -68,7 +68,7 @@ internal object CLIENTS {
 
     val YTMUSIC = CLIENT(
         NAME = "WEB_REMIX",
-        VERSION = "1.20250219.01.00"
+        VERSION = "1.20260707.12.00"
     )
 
     // yt-dlp pins the ANDROID profile to an Android 11 / SDK 30 device; the SDK, osVersion and UA
@@ -126,7 +126,7 @@ internal object CLIENTS {
 
     val TV = CLIENT(
         NAME = "TVHTML5",
-        VERSION = "7.20260707.07.00",
+        VERSION = "7.20260901.15.00",
         USER_AGENT = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)"
     )
 
@@ -142,7 +142,7 @@ internal object CLIENTS {
 
     val WEB_EMBEDDED = CLIENT(
         NAME = "WEB_EMBEDDED_PLAYER",
-        VERSION = "2.20260708.00.00",
+        VERSION = "2.20260908.01.00",
         API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
         API_VERSION = "v1",
         STATIC_VISITOR_ID = "6zpwvWUNAco"
