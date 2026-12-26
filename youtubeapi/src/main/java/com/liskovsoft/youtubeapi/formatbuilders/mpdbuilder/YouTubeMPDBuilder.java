@@ -6,6 +6,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaSubtitle;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.youtubeapi.formatbuilders.mpdbuilder.YouTubeOtfSegmentParser.OtfSegment;
 import com.liskovsoft.youtubeapi.formatbuilders.utils.ITagUtils;
 import com.liskovsoft.youtubeapi.formatbuilders.utils.MediaFormatUtils;
@@ -126,6 +127,9 @@ public class YouTubeMPDBuilder implements MPDBuilder {
             attribute("", "profiles", "urn:mpeg:dash:profile:isoff-on-demand:2011"); // Better caching. Default is isoff-main.
             attribute("", "type", "dynamic");
             attribute("", "minimumUpdatePeriod", "P100Y"); // no refresh (there is no dash url)
+            if (isEndedLive()) {
+                attribute("", "mediaPresentationDuration", durationParam);
+            }
 
             // TESTING
             //attribute("", "minimumBufferTime", "PT30S"); // no effect?
@@ -158,6 +162,9 @@ public class YouTubeMPDBuilder implements MPDBuilder {
         if (isLive()) {
             // yt:segmentIngestTime="2019-01-06T17:55:24.836"
             attribute("", "start", "PT0S"); // mandatory attr
+            if (isEndedLive()) {
+                attribute("", "duration", durationParam);
+            }
             // TESTING
             //attribute("", "start", "PT3050.000S");
             //attribute("", "duration", "PT3050.000S");
@@ -567,6 +574,9 @@ public class YouTubeMPDBuilder implements MPDBuilder {
         //long segmentCount = (long) lengthSeconds / targetDurationSec * 10000 / 9999;
         //int segmentCount = (int)(lengthSeconds * (long) unitsPerSecond / segmentDurationUnits);
         int segmentCount = (int) Math.ceil(lengthSeconds * (double) unitsPerSecond / segmentDurationUnits);
+        if (isEndedLive() && segmentDurationUnits > 0) {
+            segmentCount--; // "r" counts the repeats after the first one: none past the end
+        }
         // Increase offset a bit to compensate previous tweaks
         // Streams to check:
         // https://www.youtube.com/watch?v=drdemkJpgao
@@ -715,6 +725,14 @@ public class YouTubeMPDBuilder implements MPDBuilder {
     @Override
     public void limitAudioCodec(String codec) {
         mLimitAudioCodec = codec;
+    }
+
+    /**
+     * NEWTUBE(ended-live): live segments of a stream that has ended (its recording isn't ready yet).
+     * Its length is known and has to be written: a player given none takes it for an empty video.
+     */
+    private boolean isEndedLive() {
+        return !mInfo.isLive() && isLive() && Helpers.parseInt(mInfo.getLengthSeconds()) > 0;
     }
 
     private boolean isLive() {
