@@ -18,6 +18,13 @@ internal abstract class JsRuntimeChalBaseJCP: JsChallengeProvider() {
     private val tag = JsRuntimeChalBaseJCP::class.simpleName
     protected val cacheSection = "challenge-solver"
 
+    /**
+     * NEWTUBE(solver-key): the cached code is the player as yt.solver.core.js preprocessed it, with
+     * the solvers that core found (or with none, when it did not know the player's shape). Bump the
+     * number when that file changes, or an app update keeps answering from the old core's output.
+     */
+    private fun playerKey(playerUrl: String) = "player2:$playerUrl"
+
     private val jcpGuideUrl = "https://github.com/yt-dlp/yt-dlp/wiki/YouTube-JS-Challenges"
     private val repository = "yt-dlp/ejs"
     override val supportedTypes = listOf(JsChallengeType.N, JsChallengeType.SIG)
@@ -66,7 +73,7 @@ internal abstract class JsRuntimeChalBaseJCP: JsChallengeProvider() {
 
     /** Today's path: read the player, send all of it, and V8 evaluates it before solving. */
     protected fun solveFull(playerUrl: String, groupedRequests: List<JsChallengeRequest>): SolverOutput {
-        val data = ie.cache.load(cacheSection, "player:$playerUrl")
+        val data = ie.cache.load(cacheSection, playerKey(playerUrl))
         var player = data?.code
 
         val cached = if (player != null) {
@@ -109,11 +116,11 @@ internal abstract class JsRuntimeChalBaseJCP: JsChallengeProvider() {
     protected fun storePreprocessed(playerUrl: String, output: SolverOutput) {
         val preprocessed = output.preprocessed_player
         if (preprocessed != null)
-            ie.cache.store(cacheSection, "player:$playerUrl", CachedData(preprocessed))
+            ie.cache.store(cacheSection, playerKey(playerUrl), CachedData(preprocessed))
     }
 
     /** The cache's preprocessed [playerUrl], or null. */
-    protected fun cachedPlayer(playerUrl: String): String? = ie.cache.load(cacheSection, "player:$playerUrl")?.code
+    protected fun cachedPlayer(playerUrl: String): String? = ie.cache.load(cacheSection, playerKey(playerUrl))?.code
 
     protected fun constructStdin(player: String, preprocessed: Boolean, requests: List<JsChallengeRequest>): String {
         val jsonRequests = requests.map { request ->
