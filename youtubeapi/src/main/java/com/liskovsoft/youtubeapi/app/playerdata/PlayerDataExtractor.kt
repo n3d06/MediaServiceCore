@@ -31,6 +31,8 @@ internal class PlayerDataExtractor @JvmOverloads constructor(
             //.replace("_tce", "") // global helper functions, web url
             //.replace("/player_ias.vflset/en_US/base.js", "/tv-player-ias.vflset/tv-player-ias.js") // does not validates cpn
             //.replace("-es6", "-ias") // es6 no supported
+            // 403 fix: the tcl variant answers a wrong n, e.g. /tv-player-es6-tcl.vflset/tv-player-es6-tcl.js
+            .replace("-tcl", "")
     }
 
     init {
@@ -57,7 +59,7 @@ internal class PlayerDataExtractor @JvmOverloads constructor(
                 checkSigData()
                 checkCpnData()
 
-                if (cpnCode == null || signatureTimestamp == null) {
+                if (signatureTimestamp == null) {
                     fetchAllData()
                     checkCpnData()
                 }
@@ -66,7 +68,9 @@ internal class PlayerDataExtractor @JvmOverloads constructor(
                 checkSigData()
                 checkCpnData()
 
-                if (cpnCode == null || signatureTimestamp == null) {
+                // Not for a missing cpn code: createClientPlaybackNonce has a fallback, and a player
+                // whose cpn code is not found would be downloaded again by every new process.
+                if (signatureTimestamp == null) {
                     fetchAllData()
                     checkCpnData()
                     persistAllData()
