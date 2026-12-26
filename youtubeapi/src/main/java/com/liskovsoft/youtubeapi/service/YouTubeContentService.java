@@ -48,6 +48,7 @@ class YouTubeContentService implements ContentService {
     private static final String TAG = YouTubeContentService.class.getSimpleName();
     // NEWTUBE(channel-tabs): concurrent fetches for a channel page's lazily-loaded tabs
     private static final int EMPTY_GROUP_PREFETCH_THREADS = 3;
+    private static final int MAX_SECTION_LIST_PAGES = 50;
     private static YouTubeContentService sInstance;
     private static volatile ExecutorService sEmptyGroupExecutor;
 
@@ -365,9 +366,15 @@ class YouTubeContentService implements ContentService {
         });
     }
 
+    private MediaGroup getMyVideos() {
+        checkSigned();
+
+        return getBrowseService2().getMyVideos();
+    }
+
     @Override
     public Observable<MediaGroup> getMyVideosObserve() {
-        return RxHelper.fromCallable(getBrowseService2()::getMyVideos);
+        return RxHelper.fromCallable(this::getMyVideos);
     }
 
     @Override
@@ -484,8 +491,23 @@ class YouTubeContentService implements ContentService {
         List<MediaGroup> groups = groupsAndKey.getFirst();
         String nextKey = groupsAndKey.getSecond();
         int page = 0;
+        String firstTitle = getFirstTitle(groups);
+        boolean titleChanged = false;
 
-        while (groups != null && !groups.isEmpty()) {
+        // A section list can be endless: after the last page the continuation key points to the beginning of a refreshed
+        // feed. Without a stop condition rows are added until the heap is full.
+        while (page < MAX_SECTION_LIST_PAGES && groups != null && !groups.isEmpty()) {
+            boolean sameTitle = Helpers.equals(firstTitle, getFirstTitle(groups));
+
+            // NEWTUBE(lazy-home): a Home the app paces goes on into the refreshed feed, since the user scrolls for
+            // every page of it. The page limit still holds there.
+            if (firstTitle != null && sameTitle && titleChanged && !isPacedHome(groups)) {
+                Log.d(TAG, "emitGroupsPartial: the feed has started over. Pages loaded: %s", page);
+                return;
+            }
+
+            titleChanged |= !sameTitle;
+
             if (!emitGroupsPartial(emitter, groups, prefetchEmptyGroups)) {
                 return;
             }
@@ -514,6 +536,18 @@ class YouTubeContentService implements ContentService {
             nextKey = groupsAndKey != null ? groupsAndKey.getSecond() : null;
             page++;
         }
+    }
+
+    private static boolean isPacedHome(List<MediaGroup> groups) {
+        MediaGroup firstGroup = groups.get(0);
+        return firstGroup != null && firstGroup.getType() == MediaGroup.TYPE_HOME
+                && com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.getSectionListPacer() != null;
+    }
+
+    @Nullable
+    private static String getFirstTitle(List<MediaGroup> groups) {
+        MediaGroup firstGroup = groups != null && !groups.isEmpty() ? groups.get(0) : null;
+        return firstGroup != null ? firstGroup.getTitle() : null;
     }
 
     private void emitGroups(ObservableEmitter<List<MediaGroup>> emitter, List<MediaGroup> groups) {
